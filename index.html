@@ -1757,7 +1757,7 @@ function openStudent(id){
   </div>
   ${admin||myStudent(s.id)?`<div class="sec"><h3>Оплата</h3>
     ${(()=>{const cs=chargesOf(s.id,perRange(per));return `<div class="mg-row"><div><b>Баланс ${money(balanceOf(s.id))}</b><div class="small muted">${MONTHS[T0().getMonth()]}: відвідано ${cs.length} ${plural(cs.length,['урок','уроки','уроків'])} на ${money(sumPrice(cs))}, сплачено ${money(paidFor(s.id,per))}${monthlyFee(s)?` · місячний внесок ${money(monthlyFee(s))}`:''}</div>${groupsOf(s.id).length>1?`<div class="small" style="margin-top:3px">За групами: ${groupsOf(s.id).map(g=>{const b=groupBalance(s.id,g.id);return `${esc(g.name)} <b style="color:${b<0?'var(--bad)':'inherit'}">${b<0?'борг '+money(-b):money(b)}</b>`}).join(' · ')}</div>`:''}</div>${balancePill(s)}${btn('Внести оплату','addPayment','sm primary','coin',`data-sid="${s.id}"`)}</div>`})()}
-    ${pays.length?`<div class="list-rows">${pays.slice(0,4).map(p=>`<div><span>${fmtDate(p.date,true)} · <span class="muted">за ${MONTHS[parse(p.period+'-01').getMonth()].toLowerCase()} · ${esc(p.method)}</span></span><b class="mono">${money(p.amount)}</b></div>`).join('')}</div>`:''}
+    ${pays.length?`<div class="list-rows"${pays.length>6?' style="max-height:260px;overflow:auto"':''}>${pays.map(p=>`<div><span>${fmtDate(p.date,true)} · <span class="muted">за ${MONTHS[parse(p.period+'-01').getMonth()].toLowerCase()}${p.period.slice(0,4)!==p.date.slice(0,4)?' '+p.period.slice(0,4):''} · ${esc(p.method)}</span></span><span style="display:flex;gap:4px;align-items:center"><b class="mono">${money(p.amount)}</b>${admin?`<button type="button" class="icon-btn" data-act="editPayment" data-id="${p.id}" data-back="${s.id}" aria-label="Редагувати платіж" title="Редагувати">${icon('edit')}</button>`:''}</span></div>`).join('')}</div>`:''}
   </div>
   <div class="dlg-actions"><button type="button" class="btn danger spacer" data-act="deleteStudent" data-id="${s.id}">${icon('trash')}<span>Видалити назавжди</span></button>${s.status!=='expelled'?btn('Відрахувати','expelStudent','danger','logout',`data-id="${s.id}"`):''}${btn('Редагувати','editStudent','primary','edit',`data-id="${s.id}"`)}</div>`:''}
   `,{wide:true});
@@ -2827,7 +2827,7 @@ VIEWS.payments=()=>{
   const ql=q.trim().toLowerCase();
   const shown=rows.filter(r=>(filter==='all'||(filter==='debt'?r.bal<0:r.bal>=0))&&(!ql||`${fullName(r.s)} №${r.s.no}`.toLowerCase().includes(ql))).sort((a,b)=>a.bal-b.bal||byName(a.s,b.s));
   const pays=state.payments.filter(p=>p.period===per&&myStudent(p.studentId)).sort((a,b)=>b.date.localeCompare(a.date));
-  return `${pageHead('Плата за навчання',isAdmin()?'Оплати зараховуються на баланс учня. За кожен відвіданий урок з балансу списується його вартість.':'Ви бачите учнів своїх груп і можете вносити їхні оплати. Видаляти платежі може лише адміністратор.',btn('Внести оплату','addPayment','primary','plus'))}
+  return `${pageHead('Плата за навчання',isAdmin()?'Оплати зараховуються на баланс учня. За кожен відвіданий урок з балансу списується його вартість. Помилково внесену оплату можна виправити або видалити у списку платежів нижче (оберіть потрібний місяць).':'Ви бачите учнів своїх груп і можете вносити їхні оплати. Видаляти платежі може лише адміністратор.',btn('Внести оплату','addPayment','primary','plus'))}
   <div class="toolbar">${monthNav('pay')}</div>
   <div class="tiles">
     <div class="tile"><span>Списано за уроки</span><b>${money(tot.charged)}</b><small>${tot.lessons} ${plural(tot.lessons,['відвідування','відвідування','відвідувань'])} за ${MONTHS[m].toLowerCase()}</small></div>
@@ -2839,7 +2839,7 @@ VIEWS.payments=()=>{
     <div class="seg-f" role="group" aria-label="Фільтр">${[['all','Усі'],['debt','З боргом'],['paid','Без боргу']].map(([k,l])=>`<button type="button" class="${filter===k?'on':''}" data-act="payF" data-v="${k}">${l}</button>`).join('')}</div></div>
   <div class="wrap-panel"><div class="scroll-x" id="pay-table">${payTable(shown,per)}</div></div>
   <div class="panel"><h2>Платежі за ${MONTHS[m].toLowerCase()} ${y} <span class="pill">${pays.length}</span></h2>
-    ${pays.length?`<div class="scroll-x"><table class="tb"><thead><tr><th>Дата</th><th>Учень</th><th>Спосіб</th><th class="num">Сума</th><th></th></tr></thead><tbody>${pays.slice(0,40).map(p=>{const s=student(p.studentId);return `<tr><td class="mono">${fmtShort(p.date)}</td><td>${esc(fullName(s))}${p.note?` <span class="muted small">· ${esc(p.note)}</span>`:''}</td><td class="muted">${esc(p.method)}</td><td class="num">${money(p.amount)}</td>${isAdmin()?`<td style="text-align:right"><button type="button" class="icon-btn" data-act="deletePayment" data-id="${p.id}" aria-label="Видалити платіж">${icon('trash')}</button></td>`:'<td></td>'}</tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Платежів за цей місяць ще немає.</p>'}
+    ${pays.length?`<div class="scroll-x"><table class="tb"><thead><tr><th>Дата</th><th>Учень</th><th>Спосіб</th><th class="num">Сума</th><th></th></tr></thead><tbody>${pays.map(p=>{const s=student(p.studentId);return `<tr><td class="mono">${fmtShort(p.date)}</td><td>${esc(fullName(s))}${p.note?` <span class="muted small">· ${esc(p.note)}</span>`:''}</td><td class="muted">${esc(p.method)}</td><td class="num">${money(p.amount)}${p.edited?' <span class="small muted" title="Змінено '+fmtDate(new Date(p.edited).toISOString().slice(0,10),true)+'">✎</span>':''}</td>${isAdmin()?`<td style="text-align:right;white-space:nowrap"><button type="button" class="icon-btn" data-act="editPayment" data-id="${p.id}" aria-label="Редагувати платіж" title="Редагувати">${icon('edit')}</button><button type="button" class="icon-btn" data-act="deletePayment" data-id="${p.id}" aria-label="Видалити платіж" title="Видалити">${icon('trash')}</button></td>`:'<td></td>'}</tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Платежів за цей місяць ще немає.</p>'}
   </div>`;
 };
 function payTable(shown,per){
@@ -2868,6 +2868,19 @@ function paymentForm(sid,per){
     <div class="dlg-actions"><button type="button" class="btn ghost" data-act="closeModal">Скасувати</button><button class="btn primary" type="submit">Зберегти оплату</button></div>
   </form>`);
   payHint(true);
+}
+/* admin: correct or delete a payment already entered (any month) */
+function paymentEditForm(id,back){
+  const p=byId(state.payments,id);if(!p||!isAdmin())return;
+  const list=state.students.slice().sort(byName),meths=['Безготівковий переказ','Картка','Готівка'];if(!meths.includes(p.method))meths.push(p.method);
+  openModal(`${dlgHead('Редагування оплати',`Внесено ${fmtDate(p.date,true)} за ${MONTHS[+p.period.slice(5,7)-1].toLowerCase()} ${p.period.slice(0,4)}. Зміни одразу перераховують баланс учня, борги та зарплату вчителів.`)}
+  <form class="form" data-form="paymentEdit" data-id="${p.id}" data-back="${back||''}">
+    <label>Учень<select id="pe-s" name="studentId" required>${list.map(st=>`<option value="${st.id}" ${st.id===p.studentId?'selected':''}>${esc(fullName(st))}${st.no?' · №'+st.no:''}${st.status==='expelled'?' (архів)':''}</option>`).join('')}</select></label>
+    <div class="row2"><label>За місяць<input id="pe-per" type="month" name="period" value="${p.period}" required></label><label>Сума, грн<input id="pe-amt" type="number" min="1" step="1" name="amount" value="${Math.round(+p.amount||0)}" required></label></div>
+    <div class="row2"><label>Дата оплати<input id="pe-date" type="date" name="date" value="${p.date}" required></label><label>Спосіб<select id="pe-m" name="method">${meths.map(x=>`<option ${x===p.method?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>
+    <label>Примітка<input id="pe-note" name="note" value="${esc(p.note||'')}"></label>
+    <div class="dlg-actions" style="justify-content:space-between"><button type="button" class="btn danger" data-act="deletePayment" data-id="${p.id}" data-back="${back||''}">${icon('trash')}<span>Видалити оплату</span></button><span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="closeModal">Скасувати</button><button class="btn primary" type="submit">Зберегти зміни</button></span></div>
+  </form>`);
 }
 /* student list for the payment form: sorted by surname or grouped by group, marked when the month is paid, optionally only those who have not paid */
 function payState(st,per){const paid=paidFor(st.id,per),[y,m]=per.split('-').map(Number),to=perRange(per).to,free=isFree(st,to),fee=st.status==='active'?groupsOf(st.id).reduce((a,g)=>a+withDisc(groupMonthFee(g,y,m-1),discountAt(st,to,g.id)),0):0;
@@ -3155,7 +3168,8 @@ const ACT={
     state.teachers=state.teachers.filter(x=>x.id!==id);state.users=state.users.filter(u=>u.teacherId!==id);state.groups.forEach(g=>{if(g.teacherId===id)g.teacherId=''});
     save();closeModal();render();toast(`${t.name}: видалено, групи залишились без учителя`)},
   addPayment:el=>paymentForm(el.dataset.sid,el.dataset.per),
-  deletePayment:el=>{if(!isAdmin())return;if(!armed(el,'Так?'))return;state.payments=state.payments.filter(p=>p.id!==el.dataset.id);save();render();toast('Платіж видалено')},
+  deletePayment:el=>{if(!isAdmin())return;if(!armed(el,el.classList.contains('btn')?'Натисніть ще раз, щоб видалити':'Так?'))return;const p=byId(state.payments,el.dataset.id);state.payments=state.payments.filter(x=>x.id!==el.dataset.id);save();closeModal();render();if(el.dataset.back)openStudent(el.dataset.back);toast(p?`Оплату ${money(p.amount)} видалено: ${shortName(student(p.studentId))}`:'Платіж видалено')},
+  editPayment:el=>paymentEditForm(el.dataset.id,el.dataset.back),
   payF:el=>{ui.pay.filter=el.dataset.v;render()},
   grCfg:()=>gradeCfgForm(group(ui.gr.gid)),
   raceFull:()=>{ui.raceFull=true;renderRace();const r=document.documentElement;try{const p=r.requestFullscreen&&r.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}},
@@ -3405,6 +3419,14 @@ const FORM={
     if(!myStudent(fd.get('studentId'))){toast('Вносити оплату можна лише за учнів своїх груп','warn');return}
     const p={id:uid('p'),created:Date.now(),studentId:fd.get('studentId'),period:fd.get('period'),amount,date:fd.get('date'),method:fd.get('method'),note:String(fd.get('note')||'').trim()};p.split=splitAmount(amount,splitGids(state,p.studentId,p.period));
     state.payments.push(p);save();closeModal();render();toast(`Оплату ${money(amount)} зараховано: ${shortName(student(p.studentId))}`);
+  },
+  paymentEdit:(f,fd)=>{
+    if(!isAdmin())return;const p=byId(state.payments,f.dataset.id);if(!p){closeModal();render();toast('Цей платіж уже видалено','warn');return}
+    const amount=Math.round(+fd.get('amount')),sid=fd.get('studentId'),per=fd.get('period'),date=fd.get('date');if(!(amount>0)||!student(sid)||!per||!date)return;
+    const resplit=amount!==Math.round(+p.amount||0)||sid!==p.studentId||per!==p.period;
+    Object.assign(p,{studentId:sid,period:per,amount,date,method:fd.get('method'),note:String(fd.get('note')||'').trim(),edited:Date.now()});
+    if(resplit||!p.split)p.split=splitAmount(amount,splitGids(state,sid,per));
+    save();closeModal();render();if(f.dataset.back)openStudent(sid);toast(`Оплату оновлено: ${shortName(student(sid))}, ${money(amount)} за ${MONTHS[+per.slice(5,7)-1].toLowerCase()}`);
   }
 };
 
